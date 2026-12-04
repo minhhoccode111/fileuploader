@@ -73,6 +73,7 @@ func NewRouter(
 	app.Get(_searchPath, middleware.RequireAuth(u), c.searchPage)
 	app.Get("/share", middleware.RequireAuth(u), c.shareIndex)
 	app.Get(_accountPath, middleware.RequireAuth(u), c.accountPage)
+	app.Get("/htmx/account/storage", middleware.RequireAuth(u), c.accountStorage)
 	app.Get("/share/:share", c.sharedRoot)
 	app.Get("/share/:share/folders/:folder", c.sharedFolderRoute)
 	app.Get("/share/:share/files/:file/download", c.sharedFileDownload)

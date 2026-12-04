@@ -63,3 +63,37 @@ func TestAccountPanelsShowTheSaveNote(t *testing.T) {
 		t.Errorf("AccountPasswordPanel() = %s, want the saved note", password)
 	}
 }
+
+func TestAccountStorageTemplatesRenderQuotaAndUnlimited(t *testing.T) {
+	t.Parallel()
+
+	limited := response.UserRow{
+		StorageUsedBytes:  524288,
+		StorageQuotaBytes: 1048576,
+	}
+
+	panel := renderTemplate(t, AccountStoragePanel(limited))
+	for _, want := range []string{"512 KB / 1.0 MB", "50%", `value="50"`, "progress-primary"} {
+		if !strings.Contains(panel, want) {
+			t.Errorf("AccountStoragePanel(limited) = %s, want it to contain %q", panel, want)
+		}
+	}
+
+	sidebar := renderTemplate(t, SidebarStorage(limited))
+	for _, want := range []string{"Storage", "512 KB / 1.0 MB", "50%", `value="50"`} {
+		if !strings.Contains(sidebar, want) {
+			t.Errorf("SidebarStorage(limited) = %s, want it to contain %q", sidebar, want)
+		}
+	}
+
+	unlimited := response.UserRow{StorageUsedBytes: 1536}
+
+	unlimitedSidebar := renderTemplate(t, SidebarStorage(unlimited))
+	if !strings.Contains(unlimitedSidebar, "1.5 KB / Unlimited") {
+		t.Errorf("SidebarStorage(unlimited) = %s, want unlimited label", unlimitedSidebar)
+	}
+
+	if strings.Contains(unlimitedSidebar, "<progress") {
+		t.Errorf("SidebarStorage(unlimited) = %s, want no progress bar when unlimited", unlimitedSidebar)
+	}
+}

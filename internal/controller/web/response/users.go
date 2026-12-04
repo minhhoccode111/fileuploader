@@ -16,6 +16,12 @@ const _userPagerFirstPage = 1
 // _userFiltersAllRoles is the role dropdown entry that keeps every role.
 const _userFiltersAllRoles = "all"
 
+const (
+	_storagePercentMax      = 100
+	_storagePercentWarn     = 80
+	_storagePercentCritical = 95
+)
+
 // UserDefaults are the environment defaults an account inherits from when
 // one of its limits is stored as zero. The account list and the editor drawer
 // word every inheriting value against them, so an admin sees the limit that
@@ -164,6 +170,42 @@ func (r UserRow) StorageLabel() string {
 	}
 
 	return used + " / " + ByteLabel(quota)
+}
+
+// StoragePercent returns the percentage of the effective storage quota used,
+// clamped to [0, 100]. Unlimited accounts always return 0.
+//
+//nolint:gocritic // value receiver matches the rest of the presentation type
+func (r UserRow) StoragePercent() int {
+	quota := r.EffectiveStorageQuota()
+	used := r.StorageUsedValue()
+
+	if quota <= 0 || used <= 0 {
+		return 0
+	}
+
+	if used >= quota {
+		return _storagePercentMax
+	}
+
+	return int((float64(used) / float64(quota)) * _storagePercentMax)
+}
+
+// StorageProgressClass returns the daisyUI progress bar classes for the
+// current storage usage level.
+//
+//nolint:gocritic // value receiver matches the rest of the presentation type
+func (r UserRow) StorageProgressClass() string {
+	pct := r.StoragePercent()
+
+	switch {
+	case pct >= _storagePercentCritical:
+		return "progress progress-error w-full"
+	case pct >= _storagePercentWarn:
+		return "progress progress-warning w-full"
+	default:
+		return "progress progress-primary w-full"
+	}
 }
 
 // UploadRateValue returns the upload rate the row carries.

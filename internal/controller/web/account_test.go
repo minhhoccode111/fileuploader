@@ -92,6 +92,7 @@ func accountApp(users usecase.User) *fiber.App {
 	})
 
 	app.Get("/account", c.accountPage)
+	app.Get("/htmx/account/storage", c.accountStorage)
 	app.Post("/htmx/account/profile", c.accountProfileSubmit)
 	app.Post("/htmx/account/password", c.accountPasswordSubmit)
 
@@ -297,5 +298,37 @@ func TestAccountPasswordSubmitReportsAWrongCurrentPassword(t *testing.T) {
 
 	if !strings.Contains(body, "Your current password is incorrect.") {
 		t.Errorf("body = %q, want the wrong-password message", body)
+	}
+}
+
+func TestAccountStorageRendersQuota(t *testing.T) {
+	t.Parallel()
+
+	users := &fakeAccountUser{user: entity.User{
+		ID:                "user-1",
+		StorageUsedBytes:  524288,
+		StorageQuotaBytes: 1048576,
+	}}
+
+	status, _, body := adminResponse(t, accountApp(users), "/htmx/account/storage", nil)
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d", status, http.StatusOK)
+	}
+
+	for _, want := range []string{"Storage", "512 KB / 1.0 MB", "50%"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body = %q, want it to contain %q", body, want)
+		}
+	}
+}
+
+func TestAccountStorageRedirectsWhenUserMissing(t *testing.T) {
+	t.Parallel()
+
+	users := &fakeAccountUser{getErr: entity.ErrUserNotFound}
+
+	status, _, _ := adminResponse(t, accountApp(users), "/htmx/account/storage", nil)
+	if status != http.StatusFound {
+		t.Fatalf("status = %d, want %d", status, http.StatusFound)
 	}
 }

@@ -44,6 +44,28 @@ func (c *Controller) accountPage(ctx *fiber.Ctx) error {
 	)
 }
 
+// accountStorage renders the sidebar storage quota fragment for the signed-in
+// visitor.
+func (c *Controller) accountStorage(ctx *fiber.Ctx) error {
+	userID, ok := c.userID(ctx)
+	if !ok {
+		return middleware.Redirect(ctx, _loginPath)
+	}
+
+	user, err := c.u.GetUser(ctx.UserContext(), userID)
+	if err != nil {
+		if errors.Is(err, entity.ErrUserNotFound) {
+			return middleware.Redirect(ctx, _loginPath)
+		}
+
+		c.requestLogger(ctx).Error(fmt.Errorf("web - accountStorage - uc.GetUser: %w", err))
+
+		return c.renderErrors(ctx, http.StatusInternalServerError, []string{_genericErrorMessage})
+	}
+
+	return c.renderPage(ctx, templates.SidebarStorage(response.NewUserRowFromUser(&user, c.userDefaults())))
+}
+
 // accountProfileSubmit saves the name and the email of the signed-in visitor.
 // A validation failure comes back as the messages of the error fragment, so
 // the form keeps what the visitor typed.

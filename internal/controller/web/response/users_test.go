@@ -280,3 +280,65 @@ func TestNewUserPager(t *testing.T) {
 		})
 	}
 }
+
+func TestUserRowStoragePercentAndClass(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name      string
+		row       UserRow
+		wantPct   int
+		wantClass string
+	}{
+		{
+			name:      "unlimited",
+			row:       UserRow{StorageUsedBytes: 500},
+			wantPct:   0,
+			wantClass: "progress progress-primary w-full",
+		},
+		{
+			name:      "zero used",
+			row:       UserRow{StorageQuotaBytes: 1000},
+			wantPct:   0,
+			wantClass: "progress progress-primary w-full",
+		},
+		{
+			name:      "normal usage",
+			row:       UserRow{StorageUsedBytes: 500, StorageQuotaBytes: 1000},
+			wantPct:   50,
+			wantClass: "progress progress-primary w-full",
+		},
+		{
+			name:      "warning threshold",
+			row:       UserRow{StorageUsedBytes: 800, StorageQuotaBytes: 1000},
+			wantPct:   80,
+			wantClass: "progress progress-warning w-full",
+		},
+		{
+			name:      "critical threshold",
+			row:       UserRow{StorageUsedBytes: 950, StorageQuotaBytes: 1000},
+			wantPct:   95,
+			wantClass: "progress progress-error w-full",
+		},
+		{
+			name:      "over quota clamped",
+			row:       UserRow{StorageUsedBytes: 1200, Defaults: UserDefaults{StorageQuotaBytes: 1000}},
+			wantPct:   100,
+			wantClass: "progress progress-error w-full",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.row.StoragePercent(); got != tc.wantPct {
+				t.Errorf("StoragePercent() = %d, want %d", got, tc.wantPct)
+			}
+
+			if got := tc.row.StorageProgressClass(); got != tc.wantClass {
+				t.Errorf("StorageProgressClass() = %q, want %q", got, tc.wantClass)
+			}
+		})
+	}
+}

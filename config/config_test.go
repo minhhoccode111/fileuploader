@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -29,9 +30,38 @@ func setRequiredEnv(t *testing.T) {
 	}
 }
 
+// unsetEnv removes optional variables from the process environment for the
+// duration of the test and restores any prior value on cleanup.
+func unsetEnv(t *testing.T, names ...string) {
+	t.Helper()
+
+	for _, name := range names {
+		prev, ok := os.LookupEnv(name)
+		if err := os.Unsetenv(name); err != nil {
+			t.Fatalf("os.Unsetenv(%q) error = %v", name, err)
+		}
+
+		t.Cleanup(func() {
+			if ok {
+				_ = os.Setenv(name, prev)
+
+				return
+			}
+
+			_ = os.Unsetenv(name)
+		})
+	}
+}
+
 //nolint:paralleltest // t.Setenv cannot run in a parallel test
 func TestLimitsDefaultToUnlimited(t *testing.T) {
 	setRequiredEnv(t)
+	unsetEnv(
+		t,
+		"STORAGE_DEFAULT_QUOTA_BYTES",
+		"UPLOAD_DEFAULT_RATE_BYTES_PER_SEC",
+		"DOWNLOAD_DEFAULT_RATE_BYTES_PER_SEC",
+	)
 
 	cfg, err := NewConfig()
 	if err != nil {

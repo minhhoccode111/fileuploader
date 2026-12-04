@@ -356,6 +356,15 @@ templ sidebarNav(view View, oob bool) {
 			}
 		</ul>
 		if view.Authenticated {
+			<div
+				id="sidebar-storage"
+				class="px-4 py-2 is-drawer-close:hidden"
+				hx-get="/htmx/account/storage"
+				hx-trigger="load, entrySaved from:document, usersUpdated from:document"
+				hx-swap="innerHTML"
+			>
+				<div class="skeleton h-12 w-full"></div>
+			</div>
 			<ul class="menu w-full px-2 pb-2">
 				<li>
 					<a
